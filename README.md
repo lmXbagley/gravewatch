@@ -42,6 +42,10 @@ Real on-chain reads straight from the browser via Solana mainnet JSON-RPC — no
 
 The detail dialog shows the top-10 holder share of supply as a distribution bar, with a plain-language verdict (low / moderate / high concentration) and the raw mint address. This is the "should you touch this revival" layer that pure price dashboards don't give you.
 
+## Demo video
+
+A 40-second walkthrough: [docs/demo.mp4](docs/demo.mp4) — or watch it at the deployed site link above.
+
 ## What's inside
 
 - **Insight cards** — computed, not raw: what % of the ecosystem is buried, this month's revival rate, early 7d signals, biggest current resurrection.
