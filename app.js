@@ -4,6 +4,7 @@
 
 const CG = 'https://api.coingecko.com/api/v3';
 const SOL_RPC_ENDPOINTS = [
+  'https://solana-rpc.publicnode.com',
   'https://api.mainnet-beta.solana.com',
   'https://solana.api.onfinality.io/public',
 ];
