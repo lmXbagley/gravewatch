@@ -58,6 +58,21 @@ async function loadUniverse() {
   return all;
 }
 
+/* Fallback: bundled data snapshot, so the page still works if the API is unreachable */
+let usingSnapshot = false;
+async function loadUniverseOrSnapshot() {
+  try {
+    const u = await loadUniverse();
+    if (u.length) return u;
+    throw new Error('empty');
+  } catch (e) {
+    const r = await fetch('snapshot.json');
+    const snap = await r.json();
+    usingSnapshot = true;
+    return snap.markets;
+  }
+}
+
 /* Classification */
 function classify(t) {
   const dd = -t.ath_change_percentage; // positive = how far below ATH
@@ -132,8 +147,8 @@ function renderTable() {
       <td><span class="pill ${cls}">${lbl}</span></td>
     </tr>`;
   }).join('');
-  document.getElementById('updated').textContent =
-    `${filtered.length} tokens shown · data fetched ${new Date(cacheTs('markets:p1') || Date.now()).toLocaleTimeString()}`;
+  const when = usingSnapshot ? 'bundled snapshot (live API unreachable)' : `live data, fetched ${new Date(cacheTs('markets:p1') || Date.now()).toLocaleTimeString()}`;
+  document.getElementById('updated').textContent = `${filtered.length} tokens shown · ${when}`;
 }
 function cacheTs(key) { try { return JSON.parse(localStorage.getItem('gw:' + key)).t; } catch (e) { return null; } }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -284,7 +299,7 @@ document.getElementById('d-close').addEventListener('click', () => {
 
 (async function init() {
   try {
-    universe = await loadUniverse();
+    universe = await loadUniverseOrSnapshot();
     renderInsights();
     renderTable();
     applyHash();
