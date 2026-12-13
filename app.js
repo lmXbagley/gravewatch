@@ -3,7 +3,10 @@
 'use strict';
 
 const CG = 'https://api.coingecko.com/api/v3';
-const SOL_RPC = 'https://api.mainnet-beta.solana.com';
+const SOL_RPC_ENDPOINTS = [
+  'https://api.mainnet-beta.solana.com',
+  'https://solana.api.onfinality.io/public',
+];
 const CACHE_TTL = 12 * 60 * 60 * 1000; // 12h
 const PAGES = 3; // 300 tokens from the solana-ecosystem category
 const STABLES = new Set(['usdt','usdc','usds','dai','fdusd','usde','pyusd','usd1','susds','usdy','usd-coin','tether','first-digital-usd','paypal-usd','true-usd','busd','eurs','eurt','usdd','frax','usdp','gusd','lusd','crvusd','usdx','usdb','usd0','usdtb']);
@@ -143,6 +146,25 @@ function renderInsights() {
   document.getElementById('insights').innerHTML = cards.filter(Boolean).map(c => `<div class="insight-card">${c}</div>`).join('');
 }
 
+/* Solana JSON-RPC with endpoint fallback and retry on 429 */
+async function solRpc(method, params) {
+  const urls = [...SOL_RPC_ENDPOINTS, ...SOL_RPC_ENDPOINTS]; // 2 passes: rate limits are often transient
+  let lastErr;
+  for (const url of urls) {
+    try {
+      const r = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
+      });
+      if (r.status === 429) { lastErr = new Error('rate limited'); await new Promise(res => setTimeout(res, 1500)); continue; }
+      const j = await r.json();
+      if (j.error) { lastErr = new Error(j.error.message); continue; }
+      return j.result;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('all Solana RPC endpoints failed');
+}
+
 /* Detail dialog */
 async function showDetail(id) {
   const t = universe.find(x => x.id === id);
@@ -173,18 +195,11 @@ async function showDetail(id) {
     const mint = coin.value.platforms && coin.value.platforms.solana;
     if (mint) {
       try {
-        const r = await fetch(SOL_RPC, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTokenLargestAccounts', params: [mint] })
-        });
-        const j = await r.json();
-        if (j.result && j.result.value) {
-          const accs = j.result.value;
-          const ui = await fetch(SOL_RPC, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'getTokenSupply', params: [mint] })
-          });
-          const sup = (await ui.json()).result.value.uiAmount;
+        const res = await solRpc('getTokenLargestAccounts', [mint]);
+        if (res && res.value) {
+          const accs = res.value;
+          const supRes = await solRpc('getTokenSupply', [mint]);
+          const sup = supRes.value.uiAmount;
           const top10 = accs.slice(0, 10).reduce((s, a) => s + (a.uiAmount || 0), 0);
           const share = sup ? 100 * top10 / sup : 0;
           const bars = accs.slice(0, 10).map(a => `<span style="width:${sup ? 100 * (a.uiAmount || 0) / sup : 0}%"></span>`).join('');
