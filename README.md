@@ -6,6 +6,8 @@ GraveWatch answers one question traders keep asking: when a Solana token is down
 
 Built for the CoinGecko × Superteam **Long Tail** hackathon (Analytics, Data & Media track).
 
+![GraveWatch — the Graveyard view](screenshots/graveyard.png)
+
 ## Run it
 
 No build, no backend, no API keys:
@@ -46,6 +48,7 @@ The detail dialog shows the top-10 holder share of supply as a distribution bar,
 - **Graveyard / Resurrections / All** tabs with filters (min drawdown, min market cap, exclude stables & majors) and sortable columns.
 - **Detail dialog** — 90-day sparkline (SVG, hand-rolled), full drawdown stats, live on-chain holder distribution.
 - **Zero dependencies** — vanilla HTML/CSS/JS, single page, deploys anywhere as-is.
+- **Responsive** — works from phone to widescreen.
 
 ## Status classification
 
