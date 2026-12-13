@@ -228,11 +228,30 @@ async function showDetail(id) {
 }
 
 /* Wire up */
-document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+function setTab(name) {
+  const b = document.querySelector(`.tab[data-tab="${name}"]`);
+  if (!b) return;
   document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
   b.classList.add('active');
-  tab = b.dataset.tab;
+  tab = name;
   renderTable();
+}
+function openDetail(id) {
+  const t = universe.find(x => x.id === id);
+  if (t) showDetail(id);
+}
+
+function applyHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h) return;
+  const [cmd, arg] = h.split('=');
+  if (cmd === 'tab') setTab(arg);
+  if (cmd === 'token' && arg) openDetail(arg);
+}
+window.addEventListener('hashchange', applyHash);
+
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  location.hash = 'tab=' + b.dataset.tab;
 }));
 ['f-drawdown', 'f-mcap', 'f-nomajor'].forEach(id => document.getElementById(id).addEventListener('change', renderTable));
 document.querySelectorAll('th.sortable').forEach(th => th.addEventListener('click', () => {
@@ -243,15 +262,19 @@ document.querySelectorAll('th.sortable').forEach(th => th.addEventListener('clic
 }));
 document.querySelector('#tbl tbody').addEventListener('click', e => {
   const tr = e.target.closest('tr[data-id]');
-  if (tr) showDetail(tr.dataset.id);
+  if (tr) location.hash = 'token=' + tr.dataset.id;
 });
-document.getElementById('d-close').addEventListener('click', () => document.getElementById('detail').close());
+document.getElementById('d-close').addEventListener('click', () => {
+  history.replaceState(null, '', location.pathname + location.search);
+  document.getElementById('detail').close();
+});
 
 (async function init() {
   try {
     universe = await loadUniverse();
     renderInsights();
     renderTable();
+    applyHash();
   } catch (e) {
     const el = document.getElementById('error');
     el.hidden = false;
