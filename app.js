@@ -25,14 +25,27 @@ function cacheSet(key, d) {
 async function cgFetch(path, key) {
   const c = cacheGet(key || path);
   if (c) return c;
-  const r = await fetch(CG + path);
-  if (!r.ok) {
-    if (r.status === 429) throw new Error('CoinGecko rate limit hit — the free tier allows ~30 calls/min. Wait a minute and reload.');
-    throw new Error('CoinGecko API error ' + r.status);
+  let lastErr;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const r = await fetch(CG + path);
+      if (r.status === 429 || r.status >= 500) {
+        lastErr = new Error(r.status === 429
+          ? 'CoinGecko rate limit hit — the free tier allows ~30 calls/min. Wait a minute and reload.'
+          : 'CoinGecko API error ' + r.status);
+        await new Promise(res => setTimeout(res, 2500 * (attempt + 1)));
+        continue;
+      }
+      if (!r.ok) throw new Error('CoinGecko API error ' + r.status);
+      const d = await r.json();
+      cacheSet(key || path, d);
+      return d;
+    } catch (e) {
+      lastErr = e;
+      await new Promise(res => setTimeout(res, 1500 * (attempt + 1)));
+    }
   }
-  const d = await r.json();
-  cacheSet(key || path, d);
-  return d;
+  throw lastErr || new Error('Could not reach the CoinGecko API');
 }
 
 async function loadUniverse() {
